@@ -192,6 +192,7 @@ final class SiteHealth {
 		$status  = Targets::patch_status( $php, $release, $build );
 		$level   = $status ? $status['level'] : 'patched';
 		$link    = __( 'Open Airworthy', 'airworthy' );
+		$ask     = self::host_ask( $php, $release, $build );
 		switch ( $level ) {
 			case 'missing':
 				$result = self::result(
@@ -199,7 +200,8 @@ final class SiteHealth {
 					/* translators: %s: PHP version. */
 					sprintf( __( 'Your server\'s PHP %s is missing security fixes', 'airworthy' ), $php ),
 					$status['text'],
-					$link
+					$link,
+					$ask
 				);
 				break;
 			case 'behind':
@@ -208,7 +210,8 @@ final class SiteHealth {
 					/* translators: %s: PHP version. */
 					sprintf( __( 'Your server\'s PHP %s hasn\'t had the latest security fixes yet', 'airworthy' ), $php ),
 					$status['text'],
-					$link
+					$link,
+					$ask
 				);
 				break;
 			case 'unsure':
@@ -217,7 +220,8 @@ final class SiteHealth {
 					/* translators: %s: PHP version. */
 					sprintf( __( 'Airworthy can\'t tell whether PHP %s has the latest security fixes', 'airworthy' ), $php ),
 					$status['text'],
-					$link
+					$link,
+					$ask
 				);
 				break;
 			case 'unpatched':
@@ -226,7 +230,8 @@ final class SiteHealth {
 					/* translators: %s: PHP version. */
 					sprintf( __( 'PHP %s no longer gets security fixes', 'airworthy' ), Targets::minor( $php ) ),
 					$status['text'],
-					__( 'Check your plugins for a newer PHP version', 'airworthy' )
+					__( 'Check your plugins for a newer PHP version', 'airworthy' ),
+					$ask
 				);
 				break;
 			case 'backported':
@@ -272,15 +277,32 @@ final class SiteHealth {
 	}
 
 	/**
+	 * The message to send a host, as Site Health markup (empty when there is nothing to ask).
+	 *
+	 * @param string     $php     PHP version.
+	 * @param array|null $release Release data (for tests).
+	 * @param array|null $build   Build facts (for tests).
+	 * @return string
+	 */
+	private static function host_ask( $php, $release, $build ) {
+		$message = Targets::host_message( $php, $release, $build );
+		if ( '' === $message ) {
+			return '';
+		}
+		return '<p><strong>' . esc_html__( 'To ask your host, copy this into an email or support ticket:', 'airworthy' ) . '</strong></p><blockquote>' . nl2br( esc_html( $message ) ) . '</blockquote>';
+	}
+
+	/**
 	 * A Site Health result array.
 	 *
 	 * @param string $status      good | recommended | critical.
 	 * @param string $label       Heading.
 	 * @param string $description One paragraph (plain text).
 	 * @param string $link_text   Link to the Airworthy screen (shown to users who can scan).
+	 * @param string $extra     Markup added under the description (default none).
 	 * @return array
 	 */
-	private static function result( $status, $label, $description, $link_text ) {
+	private static function result( $status, $label, $description, $link_text, $extra = '' ) {
 		$actions = '';
 		if ( Capabilities::current_user_can_scan() ) {
 			$actions = sprintf( '<p><a href="%1$s">%2$s</a></p>', esc_url( Page::url() ), esc_html( $link_text ) );
@@ -292,7 +314,7 @@ final class SiteHealth {
 				'label' => __( 'Compatibility', 'airworthy' ),
 				'color' => 'good' === $status ? 'blue' : 'orange',
 			),
-			'description' => '<p>' . esc_html( $description ) . '</p>',
+			'description' => '<p>' . esc_html( $description ) . '</p>' . $extra,
 			'actions'     => $actions,
 			'test'        => self::TEST,
 		);

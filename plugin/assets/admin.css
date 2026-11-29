@@ -1313,6 +1313,22 @@
 	font-weight: 600;
 }
 
+/* The message to send a host, under the PHP security fixes notice. */
+
+.airworthy-host-ask {
+	margin-top: 10px;
+	max-width: 46em;
+}
+
+.airworthy-host-ask summary {
+	cursor: pointer;
+	font-weight: 600;
+}
+
+.airworthy-host-ask textarea {
+	margin-top: 6px;
+}
+
 /* The row a link from the Plugins screen opened. */
 
 .airworthy-row-linked > td {

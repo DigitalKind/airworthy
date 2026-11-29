@@ -1560,7 +1560,8 @@
 							sprintf( __( 'Server runs PHP %s', 'airworthy' ), scan.host_php )
 						),
 						scan.host_support ? el( 'p', { class : 'airworthy-support airworthy-support-' + scan.host_support.level }, scan.host_support.text ) : null,
-						scan.host_patch ? el( 'p', { class : 'airworthy-support airworthy-support-' + ( scan.host_patch.tone || 'ended' ) + ' airworthy-patch' }, scan.host_patch.text ) : null
+						scan.host_patch ? el( 'p', { class : 'airworthy-support airworthy-support-' + ( scan.host_patch.tone || 'ended' ) + ' airworthy-patch' }, scan.host_patch.text ) : null,
+						scan.host_patch && scan.host_patch.message ? hostAsk( scan.host_patch.message ) : null
 					),
 					el(
 						'div',
@@ -2023,12 +2024,34 @@
 	 * Copies the summary, and says so on the button for a moment. Falls back to a hidden text
 	 * box where the clipboard API isn't available (admin screens served over plain http).
 	 */
+	/**
+	 * "Ask your host": the message to send, in a box to copy from.
+	 */
+	function hostAsk( message ) {
+		return el(
+			'details',
+			{ class: 'airworthy-host-ask' },
+			el( 'summary', null, __( 'Ask your host', 'airworthy' ) ),
+			el( 'p', { class: 'description' }, __( 'Airworthy can see your PHP version and build, but only your host knows whether it is still being patched. Copy this into an email or support ticket and ask them in writing.', 'airworthy' ) ),
+			el( 'label', { class: 'screen-reader-text', for: 'airworthy-host-message-results' }, __( 'Message to your host', 'airworthy' ) ),
+			el( 'textarea', { id: 'airworthy-host-message-results', class: 'large-text code', rows: 12, readonly: 'readonly' }, message ),
+			el( 'p', null, el( 'button', { type: 'button', class: 'button', 'data-airworthy-copy': 'airworthy-host-message-results' }, __( 'Copy message', 'airworthy' ) ) )
+		);
+	}
+
 	function copySummary( scan, components, button ) {
-		var text     = summaryText( scan, components );
+		copyText( summaryText( scan, components ), button, __( 'Summary copied. Paste it into an email or support ticket.', 'airworthy' ), __( 'Copy the summary:', 'airworthy' ) );
+	}
+
+	/**
+	 * Copies text to the clipboard, with a fallback for pages that are not secure contexts, and
+	 * tells the user (and screen readers) it worked.
+	 */
+	function copyText( text, button, doneMessage, promptLabel ) {
 		var done     = function () {
 			var label          = button.textContent;
 			button.textContent = __( 'Copied', 'airworthy' );
-			announce( __( 'Summary copied. Paste it into an email or support ticket.', 'airworthy' ) );
+			announce( doneMessage );
 			setTimeout(
 				function () {
 					button.textContent = label;
@@ -2051,7 +2074,7 @@
 			if ( ok ) {
 				done();
 			} else {
-				window.prompt( __( 'Copy the summary:', 'airworthy' ), text );
+				window.prompt( promptLabel, text );
 			}
 		};
 		if ( navigator.clipboard && window.isSecureContext ) {
@@ -2255,6 +2278,18 @@
 			if ( state.scan && ! views.results.hidden && /^#(plugin|theme):/.test( window.location.hash ) ) {
 				state.linkDone = false;
 				renderResults( state.scan );
+			}
+		}
+	);
+
+	// Any "Copy" button that names a text box to copy from (the message to the host).
+	document.addEventListener(
+		'click',
+		function ( event ) {
+			var button = event.target && event.target.closest ? event.target.closest( '[data-airworthy-copy]' ) : null;
+			var source = button ? document.getElementById( button.getAttribute( 'data-airworthy-copy' ) ) : null;
+			if ( source ) {
+				copyText( source.value, button, __( 'Message copied. Paste it into an email or support ticket.', 'airworthy' ), __( 'Copy the message:', 'airworthy' ) );
 			}
 		}
 	);

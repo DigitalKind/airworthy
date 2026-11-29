@@ -41,7 +41,7 @@ final class Preview {
 	public static function create( $root, $target, $from, array $meta = array(), $cleanup = '' ) {
 		$listing = FileLister::list_files( $root );
 		$prepass = FileLister::prepass( $root, $listing['files'] );
-		$id      = wp_generate_password( 16, false );
+		$id      = strtolower( wp_generate_password( 16, false ) ); // Lowercase: sanitize_key() on the way back in must not change it.
 		self::save(
 			$id,
 			array(
@@ -272,6 +272,7 @@ final class Preview {
 	 * @return string
 	 */
 	private static function key( $id ) {
-		return 'airworthy_pv_' . preg_replace( '/[^a-zA-Z0-9]/', '', $id );
+		// Lowercase so a job is found whatever case the address or a sanitiser gave it back in (a persistent object cache keys by exact case).
+		return 'airworthy_pv_' . strtolower( preg_replace( '/[^a-zA-Z0-9]/', '', $id ) );
 	}
 }

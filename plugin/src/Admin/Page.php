@@ -341,6 +341,16 @@ final class Page {
 						<?php $airworthy_patch = Targets::missing_patch( $current ); ?>
 						<?php if ( $airworthy_patch ) : ?>
 							<span class="airworthy-support airworthy-support-<?php echo esc_attr( $airworthy_patch['tone'] ); ?> airworthy-patch"><?php echo esc_html( $airworthy_patch['text'] ); ?></span>
+							<?php $airworthy_ask = Targets::host_message( $current ); ?>
+							<?php if ( '' !== $airworthy_ask ) : ?>
+								<details class="airworthy-host-ask">
+									<summary><?php esc_html_e( 'Ask your host', 'airworthy' ); ?></summary>
+									<p class="description"><?php esc_html_e( 'Airworthy can see your PHP version and build, but only your host knows whether it is still being patched. Copy this into an email or support ticket and ask them in writing.', 'airworthy' ); ?></p>
+									<label class="screen-reader-text" for="airworthy-host-message"><?php esc_html_e( 'Message to your host', 'airworthy' ); ?></label>
+									<textarea id="airworthy-host-message" class="large-text code" rows="12" readonly="readonly"><?php echo esc_textarea( $airworthy_ask ); ?></textarea>
+									<p><button type="button" class="button" data-airworthy-copy="airworthy-host-message"><?php esc_html_e( 'Copy message', 'airworthy' ); ?></button></p>
+								</details>
+							<?php endif; ?>
 						<?php endif; ?>
 					</dd>
 					<dt><?php esc_html_e( 'Will be scanned', 'airworthy' ); ?></dt>

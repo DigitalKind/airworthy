@@ -129,8 +129,9 @@ final class UpdateCheck {
 		if ( is_array( $done ) ) {
 			return $done;
 		}
-		$job = get_transient( 'airworthy_uc_' . $key );
-		if ( ! $job || ! Preview::load( (string) $job ) ) {
+		$job   = get_transient( 'airworthy_uc_' . $key );
+		$state = $job ? Preview::load( (string) $job ) : null;
+		if ( ! $state || 'failed' === $state['status'] ) { // A failed check starts again; it must not block a retry for half an hour.
 			$job = self::begin( $pkg, $type, $slug, $scan, $key );
 			if ( is_wp_error( $job ) ) {
 				return self::problem( 'error', $job->get_error_message() );
@@ -181,6 +182,9 @@ final class UpdateCheck {
 	 */
 	private static function begin( array $pkg, $type, $slug, $scan, $key ) {
 		require_once ABSPATH . 'wp-admin/includes/file.php';
+		if ( function_exists( 'set_time_limit' ) ) {
+			@set_time_limit( 120 ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged,Squiz.PHP.DiscouragedFunctions.Discouraged -- Best effort: a big package can take longer than a short PHP time limit, and a host may forbid changing it.
+		}
 		// Like the WordPress.org lookups: Airworthy's own user agent, not WordPress's default, which contains the site's address.
 		$agent = static function ( $args, $url ) use ( $pkg ) {
 			if ( $url === $pkg['url'] ) {

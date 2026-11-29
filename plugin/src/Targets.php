@@ -329,6 +329,53 @@ final class Targets {
 	}
 
 	/**
+	 * A message the site owner can send their host, asking whether the server's PHP is still getting
+	 * security fixes. Plain text, with the facts Airworthy knows filled in. Empty when there is nothing
+	 * to ask (the server's PHP has the fixes, or nothing is known).
+	 *
+	 * @param string     $version e.g. "8.3.35".
+	 * @param array|null $release Release data (for tests); default SECURITY_RELEASE.
+	 * @param array|null $build   Build facts (for tests); default Env::php_build().
+	 * @return string
+	 */
+	public static function host_message( $version, $release = null, $build = null ) {
+		$release = is_array( $release ) ? $release : self::SECURITY_RELEASE;
+		$status  = self::patch_status( $version, $release, $build );
+		if ( ! $status || 'patched' === $status['level'] || ! preg_match( '/^\d+\.\d+\.\d+/', (string) $version, $m ) ) {
+			return '';
+		}
+		$lines   = array();
+		$lines[] = __( 'Hello,', 'airworthy' );
+		$lines[] = '';
+		/* translators: %s: PHP version, e.g. 8.3.35. */
+		$line = sprintf( __( 'My website is hosted with you and runs PHP %s.', 'airworthy' ), $m[0] );
+		if ( ! empty( $status['build_date'] ) ) {
+			$line .= ' ' . ( ! empty( $status['vendor'] ) ?
+				/* translators: 1: date, 2: vendor, e.g. CloudLinux. */
+				sprintf( __( 'That PHP was built on %1$s (it looks like a %2$s build).', 'airworthy' ), self::format_date( $status['build_date'] ), $status['vendor'] ) :
+				/* translators: %s: date. */
+				sprintf( __( 'That PHP was built on %s.', 'airworthy' ), self::format_date( $status['build_date'] ) ) );
+		}
+		$lines[] = $line;
+		if ( ! empty( $release['fixed'] ) ) {
+			$lines[] = sprintf(
+				/* translators: 1: date, 2: list of PHP versions, e.g. "8.2.35, 8.3.36". */
+				! empty( $release['critical'] ) ? __( 'On %1$s the PHP project released critical security fixes (in PHP %2$s).', 'airworthy' ) : __( 'On %1$s the PHP project released security fixes (in PHP %2$s).', 'airworthy' ),
+				self::format_date( $release['date'] ),
+				implode( ', ', array_values( (array) $release['fixed'] ) )
+			);
+		}
+		$lines[] = '';
+		$lines[] = __( 'Could you tell me, in writing:', 'airworthy' );
+		$lines[] = __( '1. Are you still applying security fixes to the PHP version my site runs, and until what date?', 'airworthy' );
+		$lines[] = __( '2. Does the PHP on my account already include those latest security fixes?', 'airworthy' );
+		$lines[] = __( '3. If this version is going to stop being supported, which supported PHP version can I move to, and when?', 'airworthy' );
+		$lines[] = '';
+		$lines[] = __( 'Thank you.', 'airworthy' );
+		return implode( "\n", $lines );
+	}
+
+	/**
 	 * A Y-m-d date in the site's date format.
 	 *
 	 * @param string $ymd Date.

@@ -625,7 +625,7 @@ final class Controller {
 			'target_php'   => $s->target_php,
 			'host_php'     => $s->host_php,
 			'host_support' => Targets::support_status( \Airworthy\Env::php_version() ), // The server now, not when scanned.
-			'host_patch'   => Targets::missing_patch( \Airworthy\Env::php_version() ), // Security release missing on the server now.
+			'host_patch'   => self::host_patch(), // Security release missing on the server now.
 			'from_php'     => isset( $s->from_php ) && '' !== $s->from_php ? $s->from_php : null,
 			'status'       => $s->status,
 			'resumable'    => Queue::can_resume( $s ),
@@ -669,5 +669,19 @@ final class Controller {
 	 */
 	private static function not_found() {
 		return new \WP_Error( 'airworthy_not_found', __( 'Not found.', 'airworthy' ), array( 'status' => 404 ) );
+	}
+
+	/**
+	 * The PHP security fixes the server may be missing, with the message to send the host, or null.
+	 *
+	 * @return array|null
+	 */
+	private static function host_patch() {
+		$php   = \Airworthy\Env::php_version();
+		$patch = Targets::missing_patch( $php );
+		if ( $patch ) {
+			$patch['message'] = Targets::host_message( $php );
+		}
+		return $patch;
 	}
 }
