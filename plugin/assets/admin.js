@@ -2033,7 +2033,7 @@
 			{ class: 'airworthy-host-ask' },
 			el( 'summary', null, __( 'Ask your host', 'airworthy' ) ),
 			el( 'p', { class: 'description' }, __( 'Airworthy can see your PHP version and build, but only your host knows whether it is still being patched. Copy this into an email or support ticket and ask them in writing.', 'airworthy' ) ),
-			el( 'label', { class: 'screen-reader-text', for: 'airworthy-host-message-results' }, __( 'Message to your host', 'airworthy' ) ),
+			el( 'label', { class: 'screen-reader-text', 'for': 'airworthy-host-message-results' }, __( 'Message to your host', 'airworthy' ) ),
 			el( 'textarea', { id: 'airworthy-host-message-results', class: 'large-text code', rows: 12, readonly: 'readonly' }, message ),
 			el( 'p', null, el( 'button', { type: 'button', class: 'button', 'data-airworthy-copy': 'airworthy-host-message-results' }, __( 'Copy message', 'airworthy' ) ) )
 		);
